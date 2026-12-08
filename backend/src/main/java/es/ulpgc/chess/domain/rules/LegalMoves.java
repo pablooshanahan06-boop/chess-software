@@ -51,10 +51,17 @@ public final class LegalMoves {
 
     private List<Move> candidates(Position position, Square from) {
         List<Move> moves = new ArrayList<>();
-        for (Square to : rules.targets(position.board(), from)) {
-            moves.add(Move.of(from, to));
-        }
         PieceType type = position.board().at(from).orElseThrow().type();
+        for (Square to : rules.targets(position.board(), from)) {
+            if (type == PieceType.PAWN && isLastRank(to, position.turn())) {
+                // Al llegar a la última fila el peón tiene que convertirse: una jugada por cada pieza posible.
+                for (PieceType choice : Move.promotionChoices()) {
+                    moves.add(Move.promoting(from, to, choice));
+                }
+            } else {
+                moves.add(Move.of(from, to));
+            }
+        }
         if (type == PieceType.KING) {
             moves.addAll(castling.from(position, from));
         }
@@ -62,6 +69,10 @@ public final class LegalMoves {
             enPassant(position, from).ifPresent(moves::add);
         }
         return moves;
+    }
+
+    private static boolean isLastRank(Square square, Color color) {
+        return square.rank() == (color == Color.WHITE ? 7 : 0);
     }
 
     /** El peón puede capturar al paso si la casilla objetivo está en diagonal hacia delante. */

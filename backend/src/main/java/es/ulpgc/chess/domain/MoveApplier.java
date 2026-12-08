@@ -20,6 +20,9 @@ final class MoveApplier {
             // El peón capturado no está en la casilla de destino, sino detrás de ella.
             next = next.remove(new Square(move.to().file(), move.from().rank()));
         }
+        if (move.isPromotion()) {
+            next = next.place(move.to(), Piece.of(piece.color(), move.promotion()));
+        }
         return new Position(next, position.turn().opposite(),
                 position.castling().after(move), newEnPassantTarget(piece, move));
     }
