@@ -67,6 +67,11 @@ public record Board(Map<Square, Piece> pieces) {
         return remove(from).place(to, piece);
     }
 
+    /** Una pieza de ese color puede terminar aquí: la casilla está vacía o tiene una pieza rival. */
+    public boolean isFreeFor(Square square, Color mover) {
+        return at(square).map(piece -> piece.color() != mover).orElse(true);
+    }
+
     public List<Square> squaresOf(Color color) {
         return pieces.entrySet().stream()
                 .filter(entry -> entry.getValue().color() == color)
