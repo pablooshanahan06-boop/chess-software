@@ -27,6 +27,10 @@ public final class LegalMoves {
         this.castling = new CastlingMoves(checks);
     }
 
+    public CheckDetector checks() {
+        return checks;
+    }
+
     public static LegalMoves standard() {
         MovementRules rules = MovementRules.standard();
         return new LegalMoves(rules, new CheckDetector(rules));
