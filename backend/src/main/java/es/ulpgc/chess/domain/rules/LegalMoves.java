@@ -1,10 +1,12 @@
 package es.ulpgc.chess.domain.rules;
 
 import es.ulpgc.chess.domain.Move;
+import es.ulpgc.chess.domain.PieceType;
 import es.ulpgc.chess.domain.Position;
 import es.ulpgc.chess.domain.Square;
 import es.ulpgc.chess.domain.movement.MovementRules;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -15,10 +17,12 @@ public final class LegalMoves {
 
     private final MovementRules rules;
     private final CheckDetector checks;
+    private final CastlingMoves castling;
 
     public LegalMoves(MovementRules rules, CheckDetector checks) {
         this.rules = rules;
         this.checks = checks;
+        this.castling = new CastlingMoves(checks);
     }
 
     public static LegalMoves standard() {
@@ -44,9 +48,14 @@ public final class LegalMoves {
     }
 
     private List<Move> candidates(Position position, Square from) {
-        return rules.targets(position.board(), from).stream()
-                .map(to -> Move.of(from, to))
-                .toList();
+        List<Move> moves = new ArrayList<>();
+        for (Square to : rules.targets(position.board(), from)) {
+            moves.add(Move.of(from, to));
+        }
+        if (position.board().at(from).orElseThrow().type() == PieceType.KING) {
+            moves.addAll(castling.from(position, from));
+        }
+        return moves;
     }
 
     private boolean leavesKingInCheck(Position position, Move move) {
