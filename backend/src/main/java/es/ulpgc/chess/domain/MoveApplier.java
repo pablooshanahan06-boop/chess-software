@@ -16,7 +16,26 @@ final class MoveApplier {
         if (isCastling(piece, move)) {
             next = moveCastlingRook(next, move);
         }
-        return new Position(next, position.turn().opposite(), position.castling().after(move));
+        if (isEnPassantCapture(position, piece, move)) {
+            // El peón capturado no está en la casilla de destino, sino detrás de ella.
+            next = next.remove(new Square(move.to().file(), move.from().rank()));
+        }
+        return new Position(next, position.turn().opposite(),
+                position.castling().after(move), newEnPassantTarget(piece, move));
+    }
+
+    private static boolean isEnPassantCapture(Position position, Piece piece, Move move) {
+        return piece.type() == PieceType.PAWN
+                && move.to().equals(position.enPassant())
+                && move.to().file() != move.from().file();
+    }
+
+    /** Tras un avance doble de peón, la casilla que ha saltado queda disponible para capturar al paso. */
+    private static Square newEnPassantTarget(Piece piece, Move move) {
+        if (piece.type() == PieceType.PAWN && Math.abs(move.to().rank() - move.from().rank()) == 2) {
+            return new Square(move.from().file(), (move.from().rank() + move.to().rank()) / 2);
+        }
+        return null;
     }
 
     /** El enroque se reconoce porque el rey avanza dos columnas. */

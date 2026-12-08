@@ -1,5 +1,6 @@
 package es.ulpgc.chess.domain.rules;
 
+import es.ulpgc.chess.domain.Color;
 import es.ulpgc.chess.domain.Move;
 import es.ulpgc.chess.domain.PieceType;
 import es.ulpgc.chess.domain.Position;
@@ -8,6 +9,7 @@ import es.ulpgc.chess.domain.movement.MovementRules;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Los movimientos legales de una posición: los que permite cada pieza (MovementRules)
@@ -52,10 +54,23 @@ public final class LegalMoves {
         for (Square to : rules.targets(position.board(), from)) {
             moves.add(Move.of(from, to));
         }
-        if (position.board().at(from).orElseThrow().type() == PieceType.KING) {
+        PieceType type = position.board().at(from).orElseThrow().type();
+        if (type == PieceType.KING) {
             moves.addAll(castling.from(position, from));
         }
+        if (type == PieceType.PAWN) {
+            enPassant(position, from).ifPresent(moves::add);
+        }
         return moves;
+    }
+
+    /** El peón puede capturar al paso si la casilla objetivo está en diagonal hacia delante. */
+    private Optional<Move> enPassant(Position position, Square from) {
+        int forward = position.turn() == Color.WHITE ? 1 : -1;
+        return position.enPassantTarget()
+                .filter(target -> target.rank() == from.rank() + forward)
+                .filter(target -> Math.abs(target.file() - from.file()) == 1)
+                .map(target -> Move.of(from, target));
     }
 
     private boolean leavesKingInCheck(Position position, Move move) {
