@@ -1,0 +1,49 @@
+# ---------- Java / Maven ----------
+# Anclados a la raíz: sin "/", "out/" también ignoraría un paquete llamado out
+target/
+/out/
+/bin/
+/build/
+backend/out/
+backend/build/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.exe
+.mvn/wrapper/maven-wrapper.jar
+
+# ---------- IntelliJ IDEA ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# ---------- Otros editores ----------
+.vscode/
+.classpath
+.project
+.settings/
+
+# ---------- Node / frontend ----------
+node_modules/
+frontend/dist/
+.vite/
+coverage/
+*.local
+npm-debug.log*
+
+# ---------- Datos y secretos (no se suben) ----------
+backend/data/
+*.db
+*.sqlite
+.env
+.env.*
+!.env.example
+
+# ---------- Sistema operativo ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
