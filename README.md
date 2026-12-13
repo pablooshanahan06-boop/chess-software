@@ -68,9 +68,21 @@ la hace con su `id` (ver límites conocidos).
 | `GET` | `/games/{id}` | | `200` partida: `fen`, `turn`, `status`, `moveCount`, `winner` |
 | `POST` | `/games/{id}/moves` | `{"player": "<id>", "from": "e2", "to": "e4", "promotion": "QUEEN"}` | `200` partida actualizada |
 | `GET` | `/games/{id}/moves` | | `200` jugadas en orden |
+| `GET` | `/rooms/{id}/events` | | Conexión abierta (Server-Sent Events) con los avisos de la sala |
 
 El anfitrión juega con blancas y el invitado con negras. `promotion` solo hace falta al coronar
 (`QUEEN`, `ROOK`, `BISHOP` o `KNIGHT`). `status` puede ser `IN_PROGRESS`, `CHECK`, `CHECKMATE` o `STALEMATE`.
+
+**Avisos en tiempo real.** `GET /rooms/{id}/events` deja la conexión abierta y envía un aviso cada vez
+que el rival entra en la sala (`PLAYER_JOINED`) o alguien mueve (`MOVE_PLAYED`):
+
+```
+event: MOVE_PLAYED
+data: {"type":"MOVE_PLAYED","roomId":"…","gameId":"…","moveNumber":1}
+```
+
+El aviso no lleva el tablero: el frontend vuelve a pedir `GET /games/{id}`, así el backend es la
+única fuente de verdad. Para verlo desde la terminal: `curl -N localhost:8080/rooms/<roomId>/events`.
 
 **Errores.** Siempre llegan como `{"error": "mensaje"}`:
 

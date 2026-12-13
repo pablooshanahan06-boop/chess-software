@@ -1,6 +1,5 @@
 package es.ulpgc.chess.bootstrap;
 
-import es.ulpgc.chess.application.port.out.EventPublisher;
 import es.ulpgc.chess.application.port.out.GameRepository;
 import es.ulpgc.chess.application.port.out.IdGenerator;
 import es.ulpgc.chess.application.port.out.MoveLog;
@@ -18,6 +17,7 @@ import es.ulpgc.chess.domain.rules.ChessRules;
 import es.ulpgc.chess.infrastructure.file.JsonlGameRepository;
 import es.ulpgc.chess.infrastructure.file.JsonlMoveLog;
 import es.ulpgc.chess.infrastructure.file.JsonlRoomRepository;
+import es.ulpgc.chess.infrastructure.events.RoomBroadcaster;
 import es.ulpgc.chess.infrastructure.file.JsonlUserRepository;
 import es.ulpgc.chess.infrastructure.http.ChessHttpServer;
 import es.ulpgc.chess.infrastructure.http.Endpoint;
@@ -31,12 +31,14 @@ import es.ulpgc.chess.infrastructure.http.endpoint.JoinRoomEndpoint;
 import es.ulpgc.chess.infrastructure.http.endpoint.ListRoomsEndpoint;
 import es.ulpgc.chess.infrastructure.http.endpoint.PlayMoveEndpoint;
 import es.ulpgc.chess.infrastructure.http.endpoint.RegisterUserEndpoint;
+import es.ulpgc.chess.infrastructure.http.sse.RoomEventStream;
 import es.ulpgc.chess.infrastructure.log.LoggingMoveLog;
 import es.ulpgc.chess.infrastructure.memory.RandomRoomCodeGenerator;
 import es.ulpgc.chess.infrastructure.memory.UuidIdGenerator;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -59,7 +61,7 @@ public final class ChessApp {
         IdGenerator ids = new UuidIdGenerator();
         RoomCodeGenerator codes = new RandomRoomCodeGenerator();
         ChessRules rules = ChessRules.standard();
-        EventPublisher events = EventPublisher.NONE;
+        RoomBroadcaster events = new RoomBroadcaster();
 
         Map<Route, Endpoint> routes = new LinkedHashMap<>();
         routes.put(new Route("POST", "/users"), new RegisterUserEndpoint(new RegisterUserUseCase(users, ids)));
@@ -70,6 +72,7 @@ public final class ChessApp {
         routes.put(new Route("POST", "/games/{id}/moves"), new PlayMoveEndpoint(new PlayMoveUseCase(games, moves, rules, clock, events)));
         routes.put(new Route("GET", "/games/{id}/moves"), new HistoryEndpoint(new GetHistoryUseCase(games, moves)));
 
-        return new ChessHttpServer(new Router(routes), new ErrorMapper());
+        return new ChessHttpServer(new Router(routes), new ErrorMapper(),
+                new RoomEventStream(events, Duration.ofSeconds(15)));
     }
 }

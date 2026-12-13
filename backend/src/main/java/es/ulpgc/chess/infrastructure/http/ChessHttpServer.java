@@ -2,6 +2,8 @@ package es.ulpgc.chess.infrastructure.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import es.ulpgc.chess.domain.room.RoomId;
+import es.ulpgc.chess.infrastructure.http.sse.RoomEventStream;
 import es.ulpgc.chess.infrastructure.json.Json;
 
 import java.io.IOException;
@@ -12,6 +14,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 
 /**
@@ -20,13 +23,17 @@ import java.util.concurrent.Executors;
  */
 public final class ChessHttpServer {
 
+    private static final Route EVENTS = new Route("GET", "/rooms/{id}/events");
+
     private final Router router;
     private final ErrorMapper errors;
+    private final RoomEventStream events;
     private HttpServer server;
 
-    public ChessHttpServer(Router router, ErrorMapper errors) {
+    public ChessHttpServer(Router router, ErrorMapper errors, RoomEventStream events) {
         this.router = router;
         this.errors = errors;
+        this.events = events;
     }
 
     /** Arranca en el puerto indicado (0 = uno libre) y devuelve el puerto real. */
@@ -47,10 +54,18 @@ public final class ChessHttpServer {
     }
 
     private void handle(HttpExchange exchange) throws IOException {
+        exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+        exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+
+        // Los avisos en tiempo real no son petición-respuesta: la conexión se queda abierta
+        Optional<Map<String, String>> stream = EVENTS.match(exchange.getRequestMethod(), exchange.getRequestURI().getPath());
+        if (stream.isPresent()) {
+            events.open(exchange, new RoomId(stream.get().get("id")));
+            return;
+        }
+
         try (exchange) {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
             if (exchange.getRequestMethod().equals("OPTIONS")) {
                 exchange.sendResponseHeaders(204, -1);
                 return;
