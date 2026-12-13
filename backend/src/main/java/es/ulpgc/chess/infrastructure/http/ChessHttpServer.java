@@ -21,10 +21,12 @@ import java.util.concurrent.Executors;
 public final class ChessHttpServer {
 
     private final Router router;
+    private final ErrorMapper errors;
     private HttpServer server;
 
-    public ChessHttpServer(Router router) {
+    public ChessHttpServer(Router router, ErrorMapper errors) {
         this.router = router;
+        this.errors = errors;
     }
 
     /** Arranca en el puerto indicado (0 = uno libre) y devuelve el puerto real. */
@@ -59,16 +61,10 @@ public final class ChessHttpServer {
                 reply = router.dispatch(exchange.getRequestMethod(), exchange.getRequestURI().getPath(),
                         query(exchange.getRequestURI().getRawQuery()), body);
             } catch (RuntimeException e) {
-                reply = failure(e);
+                reply = errors.toReply(e);
             }
             send(exchange, reply);
         }
-    }
-
-    private HttpReply failure(RuntimeException e) {
-        if (e instanceof BadRequestException) return new HttpReply(400, Map.of("error", e.getMessage()));
-        if (e instanceof RouteNotFoundException) return new HttpReply(404, Map.of("error", e.getMessage()));
-        return new HttpReply(500, Map.of("error", "Error interno del servidor"));
     }
 
     private static void send(HttpExchange exchange, HttpReply reply) throws IOException {
