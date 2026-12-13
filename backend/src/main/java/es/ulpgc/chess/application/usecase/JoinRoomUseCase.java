@@ -1,8 +1,10 @@
 package es.ulpgc.chess.application.usecase;
 
+import es.ulpgc.chess.application.event.GameEvent;
 import es.ulpgc.chess.application.command.JoinRoomCommand;
 import es.ulpgc.chess.application.error.NotFoundException;
 import es.ulpgc.chess.application.port.in.JoinRoom;
+import es.ulpgc.chess.application.port.out.EventPublisher;
 import es.ulpgc.chess.application.port.out.GameRepository;
 import es.ulpgc.chess.application.port.out.IdGenerator;
 import es.ulpgc.chess.application.port.out.RoomRepository;
@@ -22,14 +24,16 @@ public final class JoinRoomUseCase implements JoinRoom {
     private final GameRepository games;
     private final IdGenerator ids;
     private final Clock clock;
+    private final EventPublisher events;
 
     public JoinRoomUseCase(RoomRepository rooms, UserRepository users, GameRepository games,
-                           IdGenerator ids, Clock clock) {
+                           IdGenerator ids, Clock clock, EventPublisher events) {
         this.rooms = rooms;
         this.users = users;
         this.games = games;
         this.ids = ids;
         this.clock = clock;
+        this.events = events;
     }
 
     @Override
@@ -41,6 +45,7 @@ public final class JoinRoomUseCase implements JoinRoom {
         Room joined = room.join(guest.id(), gameId);   // aquí se comprueba que la sala no esté llena
         games.save(Game.start(gameId, room.id(), room.host(), guest.id(), clock.instant()));
         rooms.save(joined);
+        events.publish(GameEvent.playerJoined(joined.id(), gameId));
         return joined;
     }
 }

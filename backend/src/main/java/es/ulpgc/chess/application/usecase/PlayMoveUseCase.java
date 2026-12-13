@@ -1,8 +1,10 @@
 package es.ulpgc.chess.application.usecase;
 
 import es.ulpgc.chess.application.command.PlayMoveCommand;
+import es.ulpgc.chess.application.event.GameEvent;
 import es.ulpgc.chess.application.error.NotFoundException;
 import es.ulpgc.chess.application.port.in.PlayMove;
+import es.ulpgc.chess.application.port.out.EventPublisher;
 import es.ulpgc.chess.application.port.out.GameRepository;
 import es.ulpgc.chess.application.port.out.MoveLog;
 import es.ulpgc.chess.domain.game.Game;
@@ -22,12 +24,15 @@ public final class PlayMoveUseCase implements PlayMove {
     private final MoveLog log;
     private final ChessRules rules;
     private final Clock clock;
+    private final EventPublisher events;
 
-    public PlayMoveUseCase(GameRepository games, MoveLog log, ChessRules rules, Clock clock) {
+    public PlayMoveUseCase(GameRepository games, MoveLog log, ChessRules rules, Clock clock,
+                           EventPublisher events) {
         this.games = games;
         this.log = log;
         this.rules = rules;
         this.clock = clock;
+        this.events = events;
     }
 
     /** synchronized: punto único de serialización para que dos jugadas no se pisen. */
@@ -37,6 +42,7 @@ public final class PlayMoveUseCase implements PlayMove {
         Game updated = game.play(command.player(), command.move(), rules);
         games.save(updated);
         log.append(new MoveRecord(updated.id(), updated.moveCount(), command.player(), command.move(), clock.instant()));
+        events.publish(GameEvent.movePlayed(updated.roomId(), updated.id(), updated.moveCount()));
         return updated;
     }
 }

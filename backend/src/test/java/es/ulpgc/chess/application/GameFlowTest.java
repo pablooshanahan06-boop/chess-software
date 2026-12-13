@@ -1,5 +1,6 @@
 package es.ulpgc.chess.application;
 
+import es.ulpgc.chess.application.port.out.EventPublisher;
 import es.ulpgc.chess.application.command.CreateRoomCommand;
 import es.ulpgc.chess.application.command.JoinRoomCommand;
 import es.ulpgc.chess.application.command.PlayMoveCommand;
@@ -80,9 +81,9 @@ class GameFlowTest {
 
         register = new RegisterUserUseCase(users, ids);
         createRoom = new CreateRoomUseCase(rooms, users, ids, codes, clock);
-        joinRoom = new JoinRoomUseCase(rooms, users, games, ids, clock);
+        joinRoom = new JoinRoomUseCase(rooms, users, games, ids, clock, EventPublisher.NONE);
         openRooms = new ListOpenRoomsUseCase(rooms);
-        playMove = new PlayMoveUseCase(games, log, ChessRules.standard(), clock);
+        playMove = new PlayMoveUseCase(games, log, ChessRules.standard(), clock, EventPublisher.NONE);
         getGame = new GetGameUseCase(games);
         history = new GetHistoryUseCase(games, log);
     }

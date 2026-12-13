@@ -1,5 +1,6 @@
 package es.ulpgc.chess.bootstrap;
 
+import es.ulpgc.chess.application.port.out.EventPublisher;
 import es.ulpgc.chess.application.port.out.GameRepository;
 import es.ulpgc.chess.application.port.out.IdGenerator;
 import es.ulpgc.chess.application.port.out.MoveLog;
@@ -58,14 +59,15 @@ public final class ChessApp {
         IdGenerator ids = new UuidIdGenerator();
         RoomCodeGenerator codes = new RandomRoomCodeGenerator();
         ChessRules rules = ChessRules.standard();
+        EventPublisher events = EventPublisher.NONE;
 
         Map<Route, Endpoint> routes = new LinkedHashMap<>();
         routes.put(new Route("POST", "/users"), new RegisterUserEndpoint(new RegisterUserUseCase(users, ids)));
         routes.put(new Route("GET", "/rooms"), new ListRoomsEndpoint(new ListOpenRoomsUseCase(rooms)));
         routes.put(new Route("POST", "/rooms"), new CreateRoomEndpoint(new CreateRoomUseCase(rooms, users, ids, codes, clock)));
-        routes.put(new Route("POST", "/rooms/join"), new JoinRoomEndpoint(new JoinRoomUseCase(rooms, users, games, ids, clock)));
+        routes.put(new Route("POST", "/rooms/join"), new JoinRoomEndpoint(new JoinRoomUseCase(rooms, users, games, ids, clock, events)));
         routes.put(new Route("GET", "/games/{id}"), new GetGameEndpoint(new GetGameUseCase(games)));
-        routes.put(new Route("POST", "/games/{id}/moves"), new PlayMoveEndpoint(new PlayMoveUseCase(games, moves, rules, clock)));
+        routes.put(new Route("POST", "/games/{id}/moves"), new PlayMoveEndpoint(new PlayMoveUseCase(games, moves, rules, clock, events)));
         routes.put(new Route("GET", "/games/{id}/moves"), new HistoryEndpoint(new GetHistoryUseCase(games, moves)));
 
         return new ChessHttpServer(new Router(routes), new ErrorMapper());

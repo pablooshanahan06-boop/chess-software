@@ -1,5 +1,6 @@
 package es.ulpgc.chess.infrastructure.file;
 
+import es.ulpgc.chess.application.port.out.EventPublisher;
 import es.ulpgc.chess.application.command.CreateRoomCommand;
 import es.ulpgc.chess.application.command.JoinRoomCommand;
 import es.ulpgc.chess.application.command.PlayMoveCommand;
@@ -51,9 +52,9 @@ class PersistenceTest {
         User luis = register.register("Luis");
         Room room = new CreateRoomUseCase(rooms, users, ids, new RandomRoomCodeGenerator(), clock)
                 .create(new CreateRoomCommand(ana.id(), "Revancha \"final\""));
-        GameId gameId = new JoinRoomUseCase(rooms, users, games, ids, clock)
+        GameId gameId = new JoinRoomUseCase(rooms, users, games, ids, clock, EventPublisher.NONE)
                 .join(new JoinRoomCommand(luis.id(), room.code())).game().orElseThrow();
-        var play = new PlayMoveUseCase(games, log, ChessRules.standard(), clock);
+        var play = new PlayMoveUseCase(games, log, ChessRules.standard(), clock, EventPublisher.NONE);
         play.play(new PlayMoveCommand(gameId, ana.id(), Move.of("e2", "e4")));
         play.play(new PlayMoveCommand(gameId, luis.id(), Move.of("e7", "e5")));
         Game before = play.play(new PlayMoveCommand(gameId, ana.id(), Move.of("g1", "f3")));
@@ -75,7 +76,7 @@ class PersistenceTest {
         assertEquals("Revancha \"final\"", savedRoom.name());
 
         // Y se puede seguir jugando donde se quedó
-        Game next = new PlayMoveUseCase(games2, log2, ChessRules.standard(), clock)
+        Game next = new PlayMoveUseCase(games2, log2, ChessRules.standard(), clock, EventPublisher.NONE)
                 .play(new PlayMoveCommand(gameId, luis.id(), Move.of("b8", "c6")));
         assertEquals(4, next.moveCount());
     }
