@@ -23,7 +23,7 @@ public record Square(int file, int rank) {
 
     /** Factory Method: crea una casilla a partir de su nombre, por ejemplo "e4". */
     public static Square of(String name) {
-        if (name == null || name.length() != 2) {
+        if (name == null || name.length() != 2 || !inside(name.charAt(0) - 'a', name.charAt(1) - '1')) {
             throw new IllegalArgumentException("Nombre de casilla no válido: " + name);
         }
         return new Square(name.charAt(0) - 'a', name.charAt(1) - '1');
