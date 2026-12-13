@@ -1,19 +1,13 @@
-package es.ulpgc.chess.infrastructure.file;
+package es.ulpgc.chess.domain;
 
-import es.ulpgc.chess.domain.Board;
-import es.ulpgc.chess.domain.CastlingRights;
-import es.ulpgc.chess.domain.Color;
-import es.ulpgc.chess.domain.Piece;
-import es.ulpgc.chess.domain.PieceType;
-import es.ulpgc.chess.domain.Position;
-import es.ulpgc.chess.domain.Square;
 
 /**
  * Escribe y lee una posición en notación FEN, el formato estándar del ajedrez.
+ * Vive en el dominio porque es conocimiento de ajedrez, no de ficheros ni de HTTP.
  * Solo los cuatro primeros campos: piezas, turno, enroques y casilla de captura al paso.
  * Ejemplo de la posición inicial: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -"
  */
-final class Fen {
+public final class Fen {
 
     private static final String LETTERS = "pnbrqk";
     private static final PieceType[] TYPES = {
@@ -22,7 +16,7 @@ final class Fen {
     private Fen() {
     }
 
-    static String write(Position position) {
+    public static String write(Position position) {
         StringBuilder out = new StringBuilder();
         for (int rank = 7; rank >= 0; rank--) {
             int empty = 0;
@@ -45,7 +39,7 @@ final class Fen {
         return out.toString();
     }
 
-    static Position read(String fen) {
+    public static Position read(String fen) {
         String[] parts = fen.trim().split(" ");
         if (parts.length != 4) throw new IllegalArgumentException("FEN no válido: " + fen);
         String[] ranks = parts[0].split("/");

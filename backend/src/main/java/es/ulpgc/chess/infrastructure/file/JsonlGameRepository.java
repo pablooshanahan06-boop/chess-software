@@ -1,6 +1,7 @@
 package es.ulpgc.chess.infrastructure.file;
 
 import es.ulpgc.chess.application.port.out.GameRepository;
+import es.ulpgc.chess.domain.Fen;
 import es.ulpgc.chess.domain.game.Game;
 import es.ulpgc.chess.domain.game.GameId;
 import es.ulpgc.chess.domain.room.RoomId;

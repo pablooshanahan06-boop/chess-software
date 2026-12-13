@@ -1,39 +1,66 @@
-package es.ulpgc.chess.infrastructure.file;
+package es.ulpgc.chess.infrastructure.json;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Convierte un objeto JSON plano (solo textos y null) en una línea y al revés.
- * No hace falta más: cada registro guardado es un conjunto de campos de texto.
- * Así el proyecto sigue sin dependencias externas.
+ * JSON mínimo sin dependencias, compartido por los ficheros y la API HTTP.
+ * Escribe mapas, listas, textos, números, booleanos y null.
+ * Lee solo objetos planos: los números y booleanos se devuelven como texto.
  */
-final class JsonLine {
+public final class Json {
 
-    private JsonLine() {
+    private Json() {
     }
 
-    static String write(Map<String, String> fields) {
-        StringBuilder out = new StringBuilder("{");
-        boolean first = true;
-        for (Map.Entry<String, String> field : fields.entrySet()) {
-            if (!first) out.append(',');
-            first = false;
-            out.append(quote(field.getKey())).append(':');
-            out.append(field.getValue() == null ? "null" : quote(field.getValue()));
-        }
-        return out.append('}').toString();
+    public static String write(Object value) {
+        StringBuilder out = new StringBuilder();
+        append(out, value);
+        return out.toString();
     }
 
-    static Map<String, String> read(String line) {
-        Parser parser = new Parser(line.trim());
+    public static Map<String, String> readObject(String text) {
+        Parser parser = new Parser(text.trim());
         Map<String, String> fields = parser.object();
         parser.end();
         return fields;
     }
 
-    private static String quote(String text) {
-        StringBuilder out = new StringBuilder("\"");
+    private static void append(StringBuilder out, Object value) {
+        if (value == null) {
+            out.append("null");
+        } else if (value instanceof String text) {
+            quote(out, text);
+        } else if (value instanceof Number || value instanceof Boolean) {
+            out.append(value);
+        } else if (value instanceof Map<?, ?> map) {
+            out.append('{');
+            boolean first = true;
+            for (Map.Entry<?, ?> field : map.entrySet()) {
+                if (!first) out.append(',');
+                first = false;
+                quote(out, String.valueOf(field.getKey()));
+                out.append(':');
+                append(out, field.getValue());
+            }
+            out.append('}');
+        } else if (value instanceof Collection<?> list) {
+            out.append('[');
+            boolean first = true;
+            for (Object item : list) {
+                if (!first) out.append(',');
+                first = false;
+                append(out, item);
+            }
+            out.append(']');
+        } else {
+            quote(out, value.toString());
+        }
+    }
+
+    private static void quote(StringBuilder out, String text) {
+        out.append('"');
         for (char c : text.toCharArray()) {
             switch (c) {
                 case '"' -> out.append("\\\"");
@@ -47,10 +74,10 @@ final class JsonLine {
                 }
             }
         }
-        return out.append('"').toString();
+        out.append('"');
     }
 
-    /** Lector mínimo: recorre la línea carácter a carácter. */
+    /** Lector mínimo: recorre el texto carácter a carácter. */
     private static final class Parser {
         private final String text;
         private int pos = 0;
@@ -86,11 +113,15 @@ final class JsonLine {
         }
 
         private String value() {
+            if (peek() == '"') return string();
             if (text.startsWith("null", pos)) {
                 pos += 4;
                 return null;
             }
-            return string();
+            int start = pos;
+            while (pos < text.length() && "-+.eE0123456789truefals".indexOf(text.charAt(pos)) >= 0) pos++;
+            if (start == pos) throw error("valor no válido");
+            return text.substring(start, pos);
         }
 
         private String string() {
@@ -124,7 +155,7 @@ final class JsonLine {
         }
 
         private char peek() {
-            if (pos >= text.length()) throw error("la línea se acaba antes de tiempo");
+            if (pos >= text.length()) throw error("el texto se acaba antes de tiempo");
             return text.charAt(pos);
         }
 

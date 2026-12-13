@@ -7,6 +7,7 @@ import es.ulpgc.chess.application.usecase.CreateRoomUseCase;
 import es.ulpgc.chess.application.usecase.JoinRoomUseCase;
 import es.ulpgc.chess.application.usecase.PlayMoveUseCase;
 import es.ulpgc.chess.application.usecase.RegisterUserUseCase;
+import es.ulpgc.chess.domain.Fen;
 import es.ulpgc.chess.domain.Move;
 import es.ulpgc.chess.domain.PieceType;
 import es.ulpgc.chess.domain.Position;
@@ -19,6 +20,7 @@ import es.ulpgc.chess.domain.user.User;
 import es.ulpgc.chess.domain.user.UserId;
 import es.ulpgc.chess.infrastructure.memory.RandomRoomCodeGenerator;
 import es.ulpgc.chess.infrastructure.memory.UuidIdGenerator;
+import es.ulpgc.chess.infrastructure.json.Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -101,11 +103,11 @@ class PersistenceTest {
         var original = new java.util.LinkedHashMap<String, String>();
         original.put("name", "Sala de \"Peón\" \\ niño\nfin");
         original.put("guest", null);
-        String line = JsonLine.write(original);
+        String line = Json.write(original);
 
         assertFalse(line.contains("\n"), "un registro nunca ocupa más de una línea");
-        assertEquals(original, JsonLine.read(line));
-        assertEquals(Map.of(), JsonLine.read("{}"));
-        assertThrows(IllegalArgumentException.class, () -> JsonLine.read("{\"a\":"));
+        assertEquals(original, Json.readObject(line));
+        assertEquals(Map.of(), Json.readObject("{}"));
+        assertThrows(IllegalArgumentException.class, () -> Json.readObject("{\"a\":"));
     }
 }

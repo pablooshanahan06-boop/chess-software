@@ -1,5 +1,7 @@
 package es.ulpgc.chess.infrastructure.file;
 
+import es.ulpgc.chess.infrastructure.json.Json;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -28,7 +30,7 @@ final class JsonlFile {
 
     synchronized void append(Map<String, String> record) {
         try {
-            Files.writeString(path, JsonLine.write(record) + System.lineSeparator(), StandardCharsets.UTF_8,
+            Files.writeString(path, Json.write(record) + System.lineSeparator(), StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new UncheckedIOException("No se puede escribir en " + path, e);
@@ -40,7 +42,7 @@ final class JsonlFile {
         try {
             return Files.readAllLines(path, StandardCharsets.UTF_8).stream()
                     .filter(line -> !line.isBlank())
-                    .map(JsonLine::read)
+                    .map(Json::readObject)
                     .toList();
         } catch (IOException e) {
             throw new UncheckedIOException("No se puede leer " + path, e);
