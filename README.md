@@ -38,11 +38,66 @@ mvnw.cmd test
 
 Si `java` no está en el `PATH`, define antes `JAVA_HOME` apuntando a un JDK 21.
 
+Para arrancar el servidor:
+
+```bash
+./mvnw package -DskipTests        # genera target/chess-backend.jar
+java -jar target/chess-backend.jar        # puerto 8080
+java -jar target/chess-backend.jar 9000   # otro puerto
+```
+
+| Configuración | Cómo | Por defecto |
+|---|---|---|
+| Puerto | primer argumento o variable `CHESS_PORT` | `8080` |
+| Carpeta de datos | variable `CHESS_DATA` | `data/` desde donde se ejecuta (`backend/data/`, fuera de git) |
+
+Los datos se guardan en ficheros JSON Lines (`users.jsonl`, `rooms.jsonl`, `games.jsonl`, `moves.jsonl`),
+así que las partidas siguen ahí después de reiniciar el servidor.
+
+### 2.3. Contrato HTTP del backend
+
+Todas las peticiones y respuestas son JSON. No hay autenticación: cada petición indica qué usuario
+la hace con su `id` (ver límites conocidos).
+
+| Método | Ruta | Cuerpo | Respuesta |
+|---|---|---|---|
+| `POST` | `/users` | `{"nickname": "Ana"}` | `201` usuario `{id, nickname}` |
+| `POST` | `/rooms` | `{"host": "<id>", "name": "opcional"}` | `201` sala con su `code` de 6 caracteres |
+| `GET` | `/rooms` | | `200` salas que esperan rival, la más nueva primero |
+| `POST` | `/rooms/join` | `{"guest": "<id>", "code": "HZLBFH"}` | `200` sala con el `gameId` de la partida |
+| `GET` | `/games/{id}` | | `200` partida: `fen`, `turn`, `status`, `moveCount`, `winner` |
+| `POST` | `/games/{id}/moves` | `{"player": "<id>", "from": "e2", "to": "e4", "promotion": "QUEEN"}` | `200` partida actualizada |
+| `GET` | `/games/{id}/moves` | | `200` jugadas en orden |
+
+El anfitrión juega con blancas y el invitado con negras. `promotion` solo hace falta al coronar
+(`QUEEN`, `ROOK`, `BISHOP` o `KNIGHT`). `status` puede ser `IN_PROGRESS`, `CHECK`, `CHECKMATE` o `STALEMATE`.
+
+**Errores.** Siempre llegan como `{"error": "mensaje"}`:
+
+| Código | Cuándo | Ejemplo de mensaje |
+|---|---|---|
+| `400` | Petición mal formada | `Falta el campo "to"`, `Nombre de casilla no válido: z9` |
+| `403` | No juegas en esa partida | `No juegas en esta partida` |
+| `404` | No existe el usuario, la sala, la partida o la ruta | `No existe la partida abc` |
+| `409` | Las reglas no lo permiten | `Movimiento ilegal: e7e4`, `No es tu turno` |
+| `500` | Error inesperado (no se muestran detalles internos) | `Error interno del servidor` |
+
+**Ejemplo con curl** (Git Bash; cambia los `id` por los que te devuelva el servidor):
+
+```bash
+curl -X POST localhost:8080/users -d '{"nickname":"Ana"}'
+curl -X POST localhost:8080/users -d '{"nickname":"Luis"}'
+curl -X POST localhost:8080/rooms -d '{"host":"<id de Ana>"}'
+curl -X POST localhost:8080/rooms/join -d '{"guest":"<id de Luis>","code":"<código>"}'
+curl -X POST localhost:8080/games/<gameId>/moves -d '{"player":"<id de Ana>","from":"e2","to":"e4"}'
+curl localhost:8080/games/<gameId>
+```
+
 ## 3. Estructura del repositorio
 
 ```
 chess-software/
-├── backend/    aplicación Java (Maven)
+├── backend/    aplicación Java (Maven): servidor HTTP en el puerto 8080
 ├── docs/       capturas y material del README
 └── README.md
 ```
