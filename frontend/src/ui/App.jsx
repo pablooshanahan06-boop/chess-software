@@ -1,13 +1,40 @@
-import Board from './Board.jsx'
-import { parseFen } from '../domain/fen.js'
+import { useMemo, useState } from 'react'
+import Lobby from './Lobby.jsx'
+import { createUseCases } from '../application/useCases.js'
+import { gameService } from '../composition/app.js'
 
-const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+// Cada pestaña es un jugador: el usuario se guarda en sessionStorage, no en localStorage.
+function loadUser() {
+  const saved = sessionStorage.getItem('chess-user')
+  return saved ? JSON.parse(saved) : null
+}
 
 export default function App() {
+  const useCases = useMemo(() => createUseCases(gameService), [])
+  const [user, setUser] = useState(loadUser)
+  const [room, setRoom] = useState(null)
+
+  function registered(newUser) {
+    sessionStorage.setItem('chess-user', JSON.stringify(newUser))
+    setUser(newUser)
+  }
+
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-4 text-2xl font-bold">Ajedrez</h1>
-      <Board board={parseFen(INITIAL)} />
+      <header className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Ajedrez</h1>
+        {user && <span className="text-sm text-stone-500">Jugando como <b>{user.nickname}</b></span>}
+      </header>
+      {room ? (
+        <p>Sala {room.room.code}</p>
+      ) : (
+        <Lobby
+          useCases={useCases}
+          user={user}
+          onRegistered={registered}
+          onEnterRoom={(r, color) => setRoom({ room: r, color })}
+        />
+      )}
     </main>
   )
 }
