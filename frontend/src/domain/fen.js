@@ -2,10 +2,9 @@
 
 export const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
-const SYMBOLS = {
-  K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
-  k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟',
-}
+// Mismo dibujo relleno para los dos colores; el color lo pone la interfaz.
+const SYMBOLS = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
+const TEXT_STYLE = '\uFE0E' // evita que el navegador pinte el peón como emoji
 
 /** Devuelve el tablero como 8 filas (de la 8 a la 1) con la letra de la pieza o null, y el turno. */
 export function parseFen(fen) {
@@ -41,7 +40,7 @@ export function colorOf(piece) {
 }
 
 export function symbolOf(piece) {
-  return piece ? SYMBOLS[piece] : ''
+  return piece ? SYMBOLS[piece.toLowerCase()] + TEXT_STYLE : ''
 }
 
 /** Un peón que llega a la última fila corona. */

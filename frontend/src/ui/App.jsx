@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Lobby from './Lobby.jsx'
+import Room from './Room.jsx'
 import { createUseCases } from '../application/useCases.js'
 import { gameService } from '../composition/app.js'
 
@@ -26,7 +27,13 @@ export default function App() {
         {user && <span className="text-sm text-stone-500">Jugando como <b>{user.nickname}</b></span>}
       </header>
       {room ? (
-        <p>Sala {room.room.code}</p>
+        <Room
+          useCases={useCases}
+          user={user}
+          room={room.room}
+          color={room.color}
+          onLeave={() => setRoom(null)}
+        />
       ) : (
         <Lobby
           useCases={useCases}

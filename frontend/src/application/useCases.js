@@ -1,4 +1,5 @@
 // Casos de uso de la interfaz. Reciben el puerto GameService y no saben nada de React ni de HTTP.
+import { colorOf, isPromotion, pieceAt } from '../domain/fen.js'
 
 const CODE_PATTERN = /^[A-Z0-9]{6}$/
 
@@ -24,5 +25,52 @@ export function createUseCases(service) {
       if (!CODE_PATTERN.test(clean)) throw new Error('El código tiene 6 letras o números')
       return service.joinRoom(user.id, clean)
     },
+
+    loadGame(gameId) {
+      return service.getGame(gameId)
+    },
+
+    loadMoves(gameId) {
+      return service.getMoves(gameId)
+    },
+
+    play(user, gameId, move) {
+      return service.playMove(gameId, { player: user.id, ...move })
+    },
+
+    /** Escucha los avisos de la sala. Devuelve la función para dejar de escuchar. */
+    watchRoom(roomId, onEvent) {
+      return service.subscribe(roomId, onEvent)
+    },
   }
+}
+
+/**
+ * Qué pasa al pulsar una casilla. Función pura: recibe la selección actual y devuelve
+ * la nueva selección y, si toca, el movimiento a enviar. La legalidad la decide el backend.
+ */
+export function selectSquare({ board, myColor, selected, square, promotion = 'QUEEN' }) {
+  if (board.turn !== myColor) return { selected: null, move: null }
+  const mine = colorOf(pieceAt(board, square)) === myColor
+  if (!selected) return { selected: mine ? square : null, move: null }
+  if (square === selected) return { selected: null, move: null }
+  if (mine) return { selected: square, move: null }
+  const move = { from: selected, to: square }
+  if (isPromotion(board, selected, square)) move.promotion = promotion
+  return { selected: null, move }
+}
+
+const FINISHED = ['CHECKMATE', 'STALEMATE']
+
+/** Texto del estado de la partida desde el punto de vista de quien mira. */
+export function describeGame(game, user) {
+  if (game.status === 'CHECKMATE') return game.winner === user.id ? '¡Jaque mate! Has ganado.' : 'Jaque mate. Has perdido.'
+  if (game.status === 'STALEMATE') return 'Tablas por ahogado.'
+  const myTurn = (game.turn === 'WHITE' ? game.white : game.black) === user.id
+  const check = game.status === 'CHECK' ? 'Jaque. ' : ''
+  return check + (myTurn ? 'Te toca mover.' : 'Turno del rival.')
+}
+
+export function isFinished(game) {
+  return FINISHED.includes(game.status)
 }
