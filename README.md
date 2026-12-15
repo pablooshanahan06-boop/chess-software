@@ -23,6 +23,9 @@ Proyecto de Ingeniería de Software 2 · Escuela de Ingeniería Informática · 
 | JDK | 21 | Compilar y ejecutar el backend |
 | Maven | 3.9.9, vía Maven Wrapper | No hace falta instalarlo: `mvnw` lo descarga |
 | JUnit | 5.10.2 | Solo pruebas |
+| Node.js | 20 o superior (probado con 24) | Frontend |
+| Vite, React, Tailwind CSS | 8, 19, 4 | Frontend (se instalan con `npm install`) |
+| Vitest | 5 | Pruebas del frontend |
 
 ### 2.2. Backend
 
@@ -105,11 +108,44 @@ curl -X POST localhost:8080/games/<gameId>/moves -d '{"player":"<id de Ana>","fr
 curl localhost:8080/games/<gameId>
 ```
 
+### 2.4. Frontend
+
+Con el backend arrancado, desde la carpeta `frontend/`:
+
+```bash
+npm install     # solo la primera vez
+npm run dev     # abre http://localhost:5173
+npm test        # pruebas con Vitest
+```
+
+El frontend llama a `http://localhost:8080`. Si el backend está en otro puerto, copia `.env.example`
+a `.env` y cambia `VITE_API_URL`.
+
+Para jugar en el mismo ordenador abre dos ventanas, una de ellas de incógnito. Cada pestaña es un
+jugador distinto: el usuario se guarda en `sessionStorage`. Uno crea la sala y le pasa el código de 6
+caracteres al otro, que se une desde "Unirse con código" o desde la lista de salas abiertas.
+
+**Arquitectura del frontend (hexagonal ligera).**
+
+```
+src/
+├── domain/        fen.js: leer el FEN, colores y casillas (sin React ni red)
+├── application/   gameService.js (puerto) y useCases.js (casos de uso de la interfaz)
+├── adapters/      httpGameService.js (fetch y EventSource) y fakeGameService.js (doble de prueba)
+├── ui/            Board, Lobby, Room y App: React
+└── composition/   app.js: elige el adaptador
+```
+
+El único fichero que hace peticiones de red es `adapters/httpGameService.js`. Los componentes solo
+llaman a los casos de uso, y los casos de uso solo conocen el puerto, por eso los tests los ejecutan
+con `createFakeGameService()` sin servidor.
+
 ## 3. Estructura del repositorio
 
 ```
 chess-software/
 ├── backend/    aplicación Java (Maven): servidor HTTP en el puerto 8080
+├── frontend/   Vite + React + Tailwind: interfaz en el puerto 5173
 ├── docs/       capturas y material del README
 └── README.md
 ```
