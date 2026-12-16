@@ -71,6 +71,7 @@ la hace con su `id` (ver límites conocidos).
 | `GET` | `/games/{id}` | | `200` partida: `fen`, `turn`, `status`, `moveCount`, `winner` |
 | `POST` | `/games/{id}/moves` | `{"player": "<id>", "from": "e2", "to": "e4", "promotion": "QUEEN"}` | `200` partida actualizada |
 | `GET` | `/games/{id}/moves` | | `200` jugadas en orden |
+| `GET` | `/games/{id}/timeline` | | `200` posición (`fen`) tras cada jugada, desde la inicial: `[{ply, fen}]` |
 | `GET` | `/rooms/{id}/events` | | Conexión abierta (Server-Sent Events) con los avisos de la sala |
 
 El anfitrión juega con blancas y el invitado con negras. `promotion` solo hace falta al coronar
@@ -132,7 +133,7 @@ src/
 ├── domain/        fen.js: leer el FEN, colores y casillas (sin React ni red)
 ├── application/   gameService.js (puerto) y useCases.js (casos de uso de la interfaz)
 ├── adapters/      httpGameService.js (fetch y EventSource) y fakeGameService.js (doble de prueba)
-├── ui/            Board, Lobby, Room y App: React
+├── ui/            Board, Lobby, Room, Replay y App: React
 └── composition/   app.js: elige el adaptador
 ```
 
@@ -149,3 +150,31 @@ chess-software/
 ├── docs/       capturas y material del README
 └── README.md
 ```
+
+## 4. Idea propia: reproducir partidas registradas
+
+Cualquier partida guardada se puede volver a ver jugada a jugada, aunque el servidor se haya
+reiniciado: se abre desde **Partidas registradas** en el vestíbulo, o con **Ver repetición** al
+terminar una partida. Un deslizador y los botones (o las flechas ← →) avanzan y retroceden.
+
+**Por qué esta idea.** El backend no guarda posiciones, solo el registro de jugadas
+(`moves.jsonl`). La posición se *calcula* a partir de ese registro, así que reproducir una partida
+sale casi gratis y aprovecha el diseño que ya había.
+
+**Cómo está hecha.**
+
+| Capa | Pieza | Qué hace |
+|---|---|---|
+| Aplicación | `PositionTimeline implements Iterable<Position>` | Su iterador empieza en `Position.initial()` y cada `next()` aplica la siguiente jugada. Es el patrón **Iterator**: se recorre con un `for-each` sin saber cómo se calculan las posiciones. |
+| Aplicación | `GetTimelineUseCase` | Construye la línea temporal a partir del historial (`GetHistory`). |
+| Infraestructura | `TimelineEndpoint` | `GET /games/{id}/timeline`: recorre la línea temporal y devuelve el FEN de cada paso. |
+| Frontend | `useCases.loadReplay` y `Replay.jsx` | Une cada posición con la jugada que llevó a ella y la pinta con el mismo `Board`. |
+
+**Memoria.** Cada paso crea un `Position` nuevo porque las posiciones son inmutables. Una partida
+tiene del orden de 80 jugadas, y las posiciones que ya se han enviado dejan de estar referenciadas,
+así que el recolector de basura las libera. A cambio no hay estado compartido y el código es más simple.
+El iterador no se guarda la lista de posiciones: solo la actual y cuántas lleva.
+
+**Límite.** Como no hay inicio de sesión, la lista de "Partidas registradas" se guarda en el
+`localStorage` del navegador. Desde otro navegador se puede abrir cualquier partida pegando su
+identificador.
