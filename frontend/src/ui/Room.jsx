@@ -3,12 +3,13 @@ import Board from './Board.jsx'
 import { ErrorText } from './Lobby.jsx'
 import { parseFen } from '../domain/fen.js'
 import { describeGame, isFinished, selectSquare } from '../application/useCases.js'
+import { rememberGame } from './recentGames.js'
 
 const PROMOTIONS = { QUEEN: 'Dama', ROOK: 'Torre', BISHOP: 'Alfil', KNIGHT: 'Caballo' }
 const LETTER = { QUEEN: 'D', ROOK: 'T', BISHOP: 'A', KNIGHT: 'C' }
 
 /** Sala: espera al rival, pinta la partida, envía jugadas y se actualiza con los avisos del backend. */
-export default function Room({ useCases, user, room, color, onLeave }) {
+export default function Room({ useCases, user, room, color, onLeave, onReplay }) {
   const [gameId, setGameId] = useState(room.gameId)
   const [game, setGame] = useState(null)
   const [moves, setMoves] = useState([])
@@ -35,8 +36,10 @@ export default function Room({ useCases, user, room, color, onLeave }) {
   }, [useCases, room.id, reload])
 
   useEffect(() => {
-    if (gameId) reload(gameId)
-  }, [gameId, reload])
+    if (!gameId) return
+    rememberGame(gameId, room.name)
+    reload(gameId)
+  }, [gameId, room.name, reload])
 
   async function clickSquare(square) {
     if (!game || isFinished(game)) return
@@ -86,6 +89,11 @@ export default function Room({ useCases, user, room, color, onLeave }) {
           <aside className="space-y-3 md:w-56">
             <p className="rounded-lg bg-white p-3 font-medium shadow">{describeGame(game, user)}</p>
             <ErrorText message={error} />
+            {isFinished(game) && (
+              <button onClick={() => onReplay(gameId)} className="w-full rounded-lg bg-stone-800 py-2 text-white hover:bg-stone-700">
+                Ver repetición
+              </button>
+            )}
             <label className="block text-sm">
               Coronar a{' '}
               <select value={promotion} onChange={(e) => setPromotion(e.target.value)} className="rounded border px-1">

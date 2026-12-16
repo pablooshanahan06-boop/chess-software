@@ -30,6 +30,7 @@ export function createHttpGameService(baseUrl = 'http://localhost:8080') {
     getGame: (gameId) => request('GET', `/games/${gameId}`),
     playMove: (gameId, move) => request('POST', `/games/${gameId}/moves`, move),
     getMoves: (gameId) => request('GET', `/games/${gameId}/moves`),
+    getTimeline: (gameId) => request('GET', `/games/${gameId}/timeline`),
 
     subscribe(roomId, onEvent) {
       const source = new EventSource(`${baseUrl}/rooms/${roomId}/events`)

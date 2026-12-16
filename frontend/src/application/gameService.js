@@ -8,13 +8,14 @@
 //   getGame(gameId)                             -> { id, roomId, white, black, fen, turn, status, moveCount, winner }
 //   playMove(gameId, { player, from, to, promotion }) -> partida actualizada
 //   getMoves(gameId)                            -> [{ number, player, from, to, promotion }]
+//   getTimeline(gameId)                         -> [{ ply, fen }] desde la posición inicial
 //   subscribe(roomId, onEvent)                  -> función para dejar de escuchar
 //
 // Si algo falla, el método lanza un GameServiceError con el mensaje que da el backend.
 
 export const GAME_SERVICE_METHODS = [
   'register', 'createRoom', 'listRooms', 'joinRoom',
-  'getGame', 'playMove', 'getMoves', 'subscribe',
+  'getGame', 'playMove', 'getMoves', 'getTimeline', 'subscribe',
 ]
 
 export class GameServiceError extends Error {

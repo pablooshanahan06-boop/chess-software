@@ -88,6 +88,12 @@ export function createFakeGameService() {
       return [...find(moves, gameId, 'la partida')]
     },
 
+    /** El doble no calcula posiciones: repite el FEN inicial una vez por jugada. */
+    async getTimeline(gameId) {
+      const count = find(moves, gameId, 'la partida').length
+      return Array.from({ length: count + 1 }, (_, ply) => ({ ply, fen: INITIAL_FEN }))
+    },
+
     subscribe(roomId, onEvent) {
       if (!listeners.has(roomId)) listeners.set(roomId, new Set())
       listeners.get(roomId).add(onEvent)

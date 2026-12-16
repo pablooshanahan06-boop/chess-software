@@ -122,3 +122,28 @@ describe('describeGame', () => {
     expect(describeGame({ ...game, status: 'STALEMATE' }, ana)).toBe('Tablas por ahogado.')
   })
 })
+
+describe('loadReplay', () => {
+  it('une cada posición con la jugada que llevó a ella', async () => {
+    const service = createFakeGameService()
+    const useCases = createUseCases(service)
+    const ana = await useCases.register('Ana')
+    const luis = await useCases.register('Luis')
+    const { code } = await useCases.createRoom(ana, '')
+    const { gameId } = await useCases.joinRoom(luis, code)
+    await useCases.play(ana, gameId, { from: 'e2', to: 'e4' })
+    await useCases.play(luis, gameId, { from: 'e7', to: 'e5' })
+
+    const { game, steps } = await useCases.loadReplay(` ${gameId} `)
+    expect(game.moveCount).toBe(2)
+    expect(steps).toHaveLength(3)
+    expect(steps[0].move).toBeNull()
+    expect(steps[2].move).toMatchObject({ number: 2, from: 'e7', to: 'e5' })
+  })
+
+  it('pide el identificador y propaga si la partida no existe', async () => {
+    const useCases = createUseCases(createFakeGameService())
+    await expect(useCases.loadReplay('  ')).rejects.toThrow('Escribe el identificador')
+    await expect(useCases.loadReplay('g999')).rejects.toThrow('No existe la partida g999')
+  })
+})

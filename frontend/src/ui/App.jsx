@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Lobby from './Lobby.jsx'
 import Room from './Room.jsx'
+import Replay from './Replay.jsx'
 import { createUseCases } from '../application/useCases.js'
 import { gameService } from '../composition/app.js'
 
@@ -14,6 +15,7 @@ export default function App() {
   const useCases = useMemo(() => createUseCases(gameService), [])
   const [user, setUser] = useState(loadUser)
   const [room, setRoom] = useState(null)
+  const [replayId, setReplayId] = useState(null)
 
   function registered(newUser) {
     sessionStorage.setItem('chess-user', JSON.stringify(newUser))
@@ -26,13 +28,16 @@ export default function App() {
         <h1 className="text-2xl font-bold">Ajedrez</h1>
         {user && <span className="text-sm text-stone-500">Jugando como <b>{user.nickname}</b></span>}
       </header>
-      {room ? (
+      {replayId ? (
+        <Replay useCases={useCases} gameId={replayId} onClose={() => setReplayId(null)} />
+      ) : room ? (
         <Room
           useCases={useCases}
           user={user}
           room={room.room}
           color={room.color}
           onLeave={() => setRoom(null)}
+          onReplay={(id) => { setRoom(null); setReplayId(id) }}
         />
       ) : (
         <Lobby
@@ -40,6 +45,7 @@ export default function App() {
           user={user}
           onRegistered={registered}
           onEnterRoom={(r, color) => setRoom({ room: r, color })}
+          onReplay={setReplayId}
         />
       )}
     </main>

@@ -38,6 +38,20 @@ export function createUseCases(service) {
       return service.playMove(gameId, { player: user.id, ...move })
     },
 
+    /**
+     * Reproducción de una partida registrada: une la posición de cada paso (timeline)
+     * con la jugada que llevó a ella (historial). El paso 0 es la posición inicial, sin jugada.
+     */
+    async loadReplay(gameId) {
+      const id = gameId.trim()
+      if (id.length === 0) throw new Error('Escribe el identificador de la partida')
+      const [game, timeline, moves] = await Promise.all([
+        service.getGame(id), service.getTimeline(id), service.getMoves(id),
+      ])
+      const steps = timeline.map(({ ply, fen }) => ({ ply, fen, move: ply === 0 ? null : moves[ply - 1] }))
+      return { game, steps }
+    },
+
     /** Escucha los avisos de la sala. Devuelve la función para dejar de escuchar. */
     watchRoom(roomId, onEvent) {
       return service.subscribe(roomId, onEvent)

@@ -1,9 +1,45 @@
 import { useEffect, useState } from 'react'
+import { loadRecentGames } from './recentGames.js'
 
 /** Vestíbulo: elegir apodo, crear sala, unirse por código o desde la lista de salas abiertas. */
-export default function Lobby({ useCases, user, onRegistered, onEnterRoom }) {
+export default function Lobby({ useCases, user, onRegistered, onEnterRoom, onReplay }) {
   if (!user) return <NicknameForm useCases={useCases} onRegistered={onRegistered} />
-  return <RoomPicker useCases={useCases} user={user} onEnterRoom={onEnterRoom} />
+  return (
+    <div className="space-y-6">
+      <RoomPicker useCases={useCases} user={user} onEnterRoom={onEnterRoom} />
+      <RecordedGames onReplay={onReplay} />
+    </div>
+  )
+}
+
+function RecordedGames({ onReplay }) {
+  const [gameId, setGameId] = useState('')
+  const recent = loadRecentGames()
+
+  return (
+    <section className="rounded-xl bg-white p-5 shadow">
+      <h2 className="mb-3 font-semibold">Partidas registradas</h2>
+      {recent.length > 0 && (
+        <ul className="mb-3 divide-y divide-stone-200">
+          {recent.map((g) => (
+            <li key={g.gameId} className="flex items-center justify-between py-2">
+              <span>{g.roomName} <span className="text-xs text-stone-500">{new Date(g.savedAt).toLocaleString()}</span></span>
+              <button onClick={() => onReplay(g.gameId)} className="text-sm text-sky-700 hover:underline">Reproducir</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); if (gameId.trim()) onReplay(gameId.trim()) }} className="flex gap-2">
+        <input
+          value={gameId}
+          onChange={(e) => setGameId(e.target.value)}
+          className="flex-1 rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm"
+          placeholder="Identificador de la partida"
+        />
+        <button className="rounded-lg border border-stone-800 px-4 py-2 hover:bg-stone-100">Ver</button>
+      </form>
+    </section>
+  )
 }
 
 function NicknameForm({ useCases, onRegistered }) {
