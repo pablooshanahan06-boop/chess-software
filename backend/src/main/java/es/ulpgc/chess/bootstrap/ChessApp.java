@@ -9,6 +9,7 @@ import es.ulpgc.chess.application.port.out.UserRepository;
 import es.ulpgc.chess.application.usecase.CreateRoomUseCase;
 import es.ulpgc.chess.application.usecase.GetGameUseCase;
 import es.ulpgc.chess.application.usecase.GetHistoryUseCase;
+import es.ulpgc.chess.application.usecase.GetTimelineUseCase;
 import es.ulpgc.chess.application.usecase.JoinRoomUseCase;
 import es.ulpgc.chess.application.usecase.ListOpenRoomsUseCase;
 import es.ulpgc.chess.application.usecase.PlayMoveUseCase;
@@ -31,6 +32,7 @@ import es.ulpgc.chess.infrastructure.http.endpoint.JoinRoomEndpoint;
 import es.ulpgc.chess.infrastructure.http.endpoint.ListRoomsEndpoint;
 import es.ulpgc.chess.infrastructure.http.endpoint.PlayMoveEndpoint;
 import es.ulpgc.chess.infrastructure.http.endpoint.RegisterUserEndpoint;
+import es.ulpgc.chess.infrastructure.http.endpoint.TimelineEndpoint;
 import es.ulpgc.chess.infrastructure.http.sse.RoomEventStream;
 import es.ulpgc.chess.infrastructure.log.LoggingMoveLog;
 import es.ulpgc.chess.infrastructure.memory.RandomRoomCodeGenerator;
@@ -70,7 +72,9 @@ public final class ChessApp {
         routes.put(new Route("POST", "/rooms/join"), new JoinRoomEndpoint(new JoinRoomUseCase(rooms, users, games, ids, clock, events)));
         routes.put(new Route("GET", "/games/{id}"), new GetGameEndpoint(new GetGameUseCase(games)));
         routes.put(new Route("POST", "/games/{id}/moves"), new PlayMoveEndpoint(new PlayMoveUseCase(games, moves, rules, clock, events)));
-        routes.put(new Route("GET", "/games/{id}/moves"), new HistoryEndpoint(new GetHistoryUseCase(games, moves)));
+        GetHistoryUseCase history = new GetHistoryUseCase(games, moves);
+        routes.put(new Route("GET", "/games/{id}/moves"), new HistoryEndpoint(history));
+        routes.put(new Route("GET", "/games/{id}/timeline"), new TimelineEndpoint(new GetTimelineUseCase(history)));
 
         return new ChessHttpServer(new Router(routes), new ErrorMapper(),
                 new RoomEventStream(events, Duration.ofSeconds(15)));

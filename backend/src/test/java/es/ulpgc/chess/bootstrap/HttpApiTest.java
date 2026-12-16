@@ -107,4 +107,21 @@ class HttpApiTest {
         assertEquals(404, get("/no-existe").status());
         assertEquals(409, post("/rooms/join", "{\"guest\":\"" + anaId + "\",\"code\":\"" + code + "\"}").status());
     }
+
+    @Test
+    void the_timeline_replays_every_position_of_the_game() throws Exception {
+        String anaId = post("/users", "{\"nickname\":\"Ana\"}").json().get("id");
+        String luisId = post("/users", "{\"nickname\":\"Luis\"}").json().get("id");
+        String code = post("/rooms", "{\"host\":\"" + anaId + "\"}").json().get("code");
+        String gameId = post("/rooms/join", "{\"guest\":\"" + luisId + "\",\"code\":\"" + code + "\"}")
+                .json().get("gameId");
+        post("/games/" + gameId + "/moves", move(anaId, "e2", "e4"));
+        String lastFen = post("/games/" + gameId + "/moves", move(luisId, "e7", "e5")).json().get("fen");
+
+        Reply timeline = get("/games/" + gameId + "/timeline");
+        assertEquals(200, timeline.status());
+        assertTrue(timeline.body().startsWith("[{\"ply\":0,\"fen\":\"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -\"}"));
+        assertTrue(timeline.body().endsWith("{\"ply\":2,\"fen\":\"" + lastFen + "\"}]"));
+        assertEquals(404, get("/games/no-existe/timeline").status());
+    }
 }
