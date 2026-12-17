@@ -37,6 +37,9 @@ export function createHttpGameService(baseUrl = 'http://localhost:8080') {
       const handle = (message) => onEvent(JSON.parse(message.data))
       source.addEventListener('PLAYER_JOINED', handle)
       source.addEventListener('MOVE_PLAYED', handle)
+      // EventSource reintenta solo; aquí solo se avisa de que la conexión se ha cortado o ha vuelto.
+      source.onopen = () => onEvent({ type: 'CONNECTED', roomId })
+      source.onerror = () => onEvent({ type: 'DISCONNECTED', roomId })
       return () => source.close()
     },
   }

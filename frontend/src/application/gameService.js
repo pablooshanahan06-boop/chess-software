@@ -10,6 +10,8 @@
 //   getMoves(gameId)                            -> [{ number, player, from, to, promotion }]
 //   getTimeline(gameId)                         -> [{ ply, fen }] desde la posición inicial
 //   subscribe(roomId, onEvent)                  -> función para dejar de escuchar
+//       onEvent recibe PLAYER_JOINED, MOVE_PLAYED y, si se corta o vuelve la conexión,
+//       { type: 'DISCONNECTED' } o { type: 'CONNECTED' }
 //
 // Si algo falla, el método lanza un GameServiceError con el mensaje que da el backend.
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import { ErrorText } from './Lobby.jsx'
 import { parseFen } from '../domain/fen.js'
@@ -16,6 +16,8 @@ export default function Room({ useCases, user, room, color, onLeave, onReplay })
   const [selected, setSelected] = useState(null)
   const [promotion, setPromotion] = useState('QUEEN')
   const [error, setError] = useState(null)
+  const [online, setOnline] = useState(true)
+  const gameIdRef = useRef(room.gameId)
 
   const reload = useCallback(async (id) => {
     try {
@@ -29,9 +31,15 @@ export default function Room({ useCases, user, room, color, onLeave, onReplay })
 
   // Avisos en tiempo real: el aviso no trae el tablero, solo dice que hay que volver a pedirlo.
   useEffect(() => {
-    return useCases.watchRoom(room.id, (event) => {
-      setGameId(event.gameId)
-      reload(event.gameId)
+    return useCases.watchRoom(room.id, {
+      onChange(id) {
+        const current = id ?? gameIdRef.current
+        if (!current) return
+        gameIdRef.current = current
+        setGameId(current)
+        reload(current)
+      },
+      onConnection: setOnline,
     })
   }, [useCases, room.id, reload])
 
@@ -70,6 +78,12 @@ export default function Room({ useCases, user, room, color, onLeave, onReplay })
         </div>
         <button onClick={onLeave} className="text-sm text-sky-700 hover:underline">Volver al vestíbulo</button>
       </div>
+
+      {!online && (
+        <p className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
+          Se ha perdido la conexión con el servidor. Reintentando… La partida está guardada.
+        </p>
+      )}
 
       {!game ? (
         <p className="rounded-xl bg-white p-6 text-center shadow">

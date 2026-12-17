@@ -68,15 +68,30 @@ describe('casos de uso con el servicio falso', () => {
     const ana = await useCases.register('Ana')
     const luis = await useCases.register('Luis')
     const room = await useCases.createRoom(ana, '')
-    const events = []
-    const stop = useCases.watchRoom(room.id, (event) => events.push(event.type))
+    const changes = []
+    const stop = useCases.watchRoom(room.id, { onChange: (id) => changes.push(id), onConnection() {} })
 
     const { gameId } = await useCases.joinRoom(luis, room.code)
     await useCases.play(ana, gameId, { from: 'e2', to: 'e4' })
     stop()
     await useCases.play(luis, gameId, { from: 'e7', to: 'e5' })
 
-    expect(events).toEqual(['PLAYER_JOINED', 'MOVE_PLAYED'])
+    expect(changes).toEqual([gameId, gameId])
+  })
+
+  it('avisa una sola vez de la desconexión y vuelve a pedir la partida al reconectar', async () => {
+    const ana = await useCases.register('Ana')
+    const room = await useCases.createRoom(ana, '')
+    const connection = []
+    const changes = []
+    useCases.watchRoom(room.id, { onChange: (id) => changes.push(id), onConnection: (on) => connection.push(on) })
+
+    service.setOnline(room.id, false)
+    service.setOnline(room.id, false)   // EventSource repite el error en cada reintento
+    service.setOnline(room.id, true)
+
+    expect(connection).toEqual([false, true])
+    expect(changes).toEqual([null])
   })
 })
 

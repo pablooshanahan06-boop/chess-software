@@ -52,9 +52,26 @@ export function createUseCases(service) {
       return { game, steps }
     },
 
-    /** Escucha los avisos de la sala. Devuelve la función para dejar de escuchar. */
-    watchRoom(roomId, onEvent) {
-      return service.subscribe(roomId, onEvent)
+    /**
+     * Escucha los avisos de la sala y los traduce para la interfaz:
+     *   onChange(gameId)    hay que volver a pedir la partida (alguien entró o movió)
+     *   onConnection(bool)  se ha cortado o ha vuelto la conexión con el servidor
+     * Al reconectar también se pide la partida, por si hubo jugadas mientras tanto.
+     * Devuelve la función para dejar de escuchar.
+     */
+    watchRoom(roomId, { onChange, onConnection }) {
+      let online = true
+      return service.subscribe(roomId, (event) => {
+        if (event.type === 'DISCONNECTED') {
+          if (online) onConnection(false)
+          online = false
+        } else if (event.type === 'CONNECTED') {
+          if (!online) { onConnection(true); onChange(null) }
+          online = true
+        } else {
+          onChange(event.gameId)
+        }
+      })
     },
   }
 }

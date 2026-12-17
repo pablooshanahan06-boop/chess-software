@@ -94,6 +94,11 @@ export function createFakeGameService() {
       return Array.from({ length: count + 1 }, (_, ply) => ({ ply, fen: INITIAL_FEN }))
     },
 
+    /** Simula que se corta (o vuelve) la conexión con el servidor. */
+    setOnline(roomId, online) {
+      emit(roomId, { type: online ? 'CONNECTED' : 'DISCONNECTED', roomId })
+    },
+
     subscribe(roomId, onEvent) {
       if (!listeners.has(roomId)) listeners.set(roomId, new Set())
       listeners.get(roomId).add(onEvent)
