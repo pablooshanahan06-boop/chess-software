@@ -7,7 +7,21 @@ Proyecto de Ingeniería de Software 2 · Escuela de Ingeniería Informática · 
 
 ![Partida en curso](docs/capturas/03-partida.png)
 
-> En construcción. Este README se va completando a medida que avanza el proyecto.
+## Índice
+
+1. [Objetivo de la entrega](#1-objetivo-de-la-entrega)
+2. [Cómo compilar y ejecutar](#2-cómo-compilar-y-ejecutar)
+3. [Estructura de la entrega y clases principales](#3-estructura-de-la-entrega-y-clases-principales)
+4. [Arquitectura de sistemas](#4-arquitectura-de-sistemas)
+5. [Arquitectura hexagonal del backend](#5-arquitectura-hexagonal-del-backend)
+6. [Arquitectura hexagonal ligera del frontend](#6-arquitectura-hexagonal-ligera-del-frontend)
+7. [Modelo de datos](#7-modelo-de-datos)
+8. [Cómo se conectan los usuarios](#8-cómo-se-conectan-los-usuarios)
+9. [Idea propia: reproducir partidas registradas](#9-idea-propia-reproducir-partidas-registradas)
+10. [Capturas](#10-capturas)
+11. [Verificación](#11-verificación)
+12. [Límites conocidos](#12-límites-conocidos)
+13. [Teoría de IS2 aplicada](#13-teoría-de-is2-aplicada)
 
 ## 1. Objetivo de la entrega
 
@@ -430,3 +444,21 @@ compartiendo la misma carpeta de datos.
 van por HTTP normal. Si la conexión de avisos se corta, el navegador reintenta solo y el frontend
 vuelve a pedir la partida al reconectar. El backend no sabe si un jugador se ha ido: la partida
 simplemente espera su siguiente jugada.
+
+## 13. Teoría de IS2 aplicada
+
+| Tema | Dónde se aplica |
+|---|---|
+| Fundamentos de la OO | Pieza, casilla y tablero como abstracciones. Las reglas de movimiento comunes (`SlidingRule`, `StepRule`) se generalizan y cada pieza las especializa |
+| Definición de clases | Métodos `static` de fábrica (`Board.initial()`, `Square.of("e4")`, `Position.initial()`); miembros de objeto para el estado de cada tablero |
+| Diseño por contrato | Precondiciones en los constructores de los records (una casilla fuera del tablero lanza excepción). Las interfaces de los puertos como contrato |
+| Polimorfismo | `MovementRule` con una implementación por pieza: el código que genera movimientos no sabe qué pieza es |
+| Streams | `LegalMoves`: `flatMap` por pieza y `filter` para descartar los movimientos que dejan al rey en jaque |
+| Cohesión y SRP | Un caso de uso por acción. `CheckDetector`, `LegalMoves`, `GameStatusResolver` y `MoveApplier` son clases separadas |
+| Modularidad y acoplamiento | Inyección de dependencias por constructor; los casos de uso dependen de puertos (inversión de dependencias); el dominio no conoce nada de fuera |
+| Clases internas y anónimas | Dobles de prueba de los puertos como clases anónimas en `GameFlowTest`; el iterador de `PositionTimeline` es una clase anónima |
+| Patrones creacionales | **Factory Method**: `Square.of`, `Board.initial`, `GameEvent.movePlayed`. **Singleton**: no se usa; en su lugar `ChessApp` es una raíz de composición que crea una sola instancia de cada pieza y la inyecta, lo que permite probar con otras |
+| Patrones estructurales | **Adapter**: los ficheros JSONL y `jdk.httpserver` detrás de puertos propios (`HttpInput` en lugar de `HttpExchange`). **Decorator**: `LoggingMoveLog` envuelve cualquier `MoveLog` y añade trazas sin cambiarlo |
+| Patrones de comportamiento | **Command**: un `Endpoint` por ruta y un `Router` abierto a extensión (OCP): añadir una ruta es añadir una clase. **Observer**: `RoomBroadcaster` avisa a los `GameListener` de cada sala. **Null Object**: `EventPublisher.NONE`. **Iterator**: `PositionTimeline` |
+| Gestión de la memoria | Las posiciones son inmutables: cada jugada crea un objeto nuevo en el heap y el recolector libera las que dejan de estar referenciadas. Se usa `int` y no `Integer` en las coordenadas de `Square` para no crear objetos |
+| Pruebas | Tests primero en cada fase; JUnit 5 en el backend (incluido un servidor real en un puerto libre y `@TempDir` para la persistencia) y Vitest en el frontend |
