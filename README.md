@@ -5,6 +5,8 @@ separados, y arquitectura hexagonal en ambos.
 
 Proyecto de Ingeniería de Software 2 · Escuela de Ingeniería Informática · ULPGC.
 
+![Partida en curso](docs/capturas/03-partida.png)
+
 > En construcción. Este README se va completando a medida que avanza el proyecto.
 
 ## 1. Objetivo de la entrega
@@ -328,6 +330,17 @@ posición se *calcula* a partir de ese registro. Reproducir una partida sale cas
 tiene del orden de 80 jugadas, y las posiciones que ya se han enviado dejan de estar referenciadas,
 así que el recolector de basura las libera. A cambio no hay estado compartido y el código es más
 simple. El iterador no guarda la lista de posiciones: solo la actual y cuántas lleva.
+
+## 10. Capturas
+
+Capturas reales de dos jugadores (Ana y Luis) en dos pestañas contra el mismo backend.
+
+| | |
+|---|---|
+| **Vestíbulo de Luis.** La sala de Ana aparece en "Salas esperando rival" y Luis escribe su código. ![Vestíbulo](docs/capturas/01-vestibulo.png) | **Sala de Ana** recién creada, esperando rival con el código a la vista. ![Sala esperando](docs/capturas/02-sala-esperando.png) |
+| **Tablero en juego** desde las blancas: última jugada marcada, turno e historial. ![Partida](docs/capturas/03-partida.png) | **Movimiento ilegal** desde las negras (tablero girado): el backend responde `409` y se muestra el mensaje. ![Movimiento ilegal](docs/capturas/04-movimiento-ilegal.png) |
+| **Jaque mate** visto por el perdedor, con el historial completo de la partida registrada. ![Jaque mate](docs/capturas/05-jaque-mate.png) | **Reproducción** de la partida registrada, parada en la jugada 5 de 7. ![Reproducción](docs/capturas/06-reproduccion.png) |
+| **Conexión perdida:** con el backend apagado la sala avisa; al volver, el aviso desaparece y la partida sigue. ![Desconexión](docs/capturas/07-desconexion.png) | |
 
 ## 12. Límites conocidos
 
