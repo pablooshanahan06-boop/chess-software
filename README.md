@@ -268,6 +268,42 @@ Ningún componente construye peticiones de red: `fetch` y `EventSource` solo apa
 con `createFakeGameService()` sin servidor, cumpliendo el criterio de que el adaptador de
 comunicación sea sustituible por un doble de prueba.
 
+## 7. Modelo de datos
+
+| Entidad | Campos | Notas |
+|---|---|---|
+| `User` | `id`, `nickname` | El apodo tiene entre 2 y 20 caracteres |
+| `Room` | `id`, `code`, `name`, `host`, `guest`, `game`, `createdAt` | `code`: 6 letras o números, sin los que se confunden (`I`, `O`, `0`, `1`). Espera rival mientras `guest` es nulo |
+| `Game` | `id`, `room`, `white`, `black`, `position` (FEN), `status`, `moveCount`, `startedAt` | El ganador se deduce: en jaque mate gana quien hizo la última jugada |
+| `MoveRecord` | `game`, `number`, `player`, `from`, `to`, `promotion`, `playedAt` | Una línea por jugada: es el histórico de la partida |
+
+Estados de partida: `IN_PROGRESS`, `CHECK`, `CHECKMATE`, `STALEMATE`.
+
+**Cómo se guarda.** Cada entidad tiene su fichero JSON Lines: un objeto JSON por línea. Los
+ficheros solo crecen (se añade al final). Cuando una sala o una partida cambia se añade una línea
+nueva con su estado completo, y al arrancar se leen todas y gana la última de cada `id`. Así, si el
+programa se corta a mitad de una escritura, como mucho se pierde la última línea.
+
+```json
+{"id":"3c05…","room":"fcb0…","white":"8f83…","black":"d215…","fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3","status":"IN_PROGRESS","moves":"1","startedAt":"2026-12-16T14:03:38.302Z"}
+{"game":"3c05…","number":"1","player":"8f83…","from":"e2","to":"e4","promotion":null,"playedAt":"2026-12-16T14:03:38.339Z"}
+```
+
+## 8. Cómo se conectan los usuarios
+
+1. Cada jugador escribe un apodo (`POST /users`).
+2. Uno crea una sala (`POST /rooms`). El backend genera un **código de 6 caracteres** y la sala
+   aparece en la lista de **salas esperando rival**. El creador ve "Esperando rival…" y queda
+   escuchando los avisos de la sala.
+3. El otro se une escribiendo el código o pulsando **Jugar** en la lista (`POST /rooms/join`).
+   El backend crea la partida: el anfitrión juega con blancas y el invitado con negras.
+4. El anfitrión recibe el aviso `PLAYER_JOINED` y el tablero aparece solo, sin recargar.
+5. Cada jugada se envía con `POST /games/{id}/moves`. El rival recibe `MOVE_PLAYED` y pide la
+   partida actualizada.
+
+No se puede entrar en una sala propia ni en una sala completa (`409`). Si dos personas intentan
+entrar a la vez, `JoinRoomUseCase` está sincronizado y solo una lo consigue.
+
 ## 9. Idea propia: reproducir partidas registradas
 
 Cualquier partida guardada se puede volver a ver jugada a jugada, aunque el servidor se haya
@@ -292,3 +328,39 @@ posición se *calcula* a partir de ese registro. Reproducir una partida sale cas
 tiene del orden de 80 jugadas, y las posiciones que ya se han enviado dejan de estar referenciadas,
 así que el recolector de basura las libera. A cambio no hay estado compartido y el código es más
 simple. El iterador no guarda la lista de posiciones: solo la actual y cuántas lleva.
+
+## 12. Límites conocidos
+
+**Reglas de ajedrez.** Se validan todas las reglas de movimiento: cada pieza, no dejar al propio
+rey en jaque, enroque (derecho vigente, camino libre, sin estar en jaque ni pasar por casillas
+atacadas), captura al paso, coronación a cualquier pieza, jaque mate y ahogado.
+No se implementan, por decisión de alcance:
+
+- tablas por triple repetición, por la regla de los 50 movimientos o por material insuficiente;
+- tablas por acuerdo y rendirse;
+- reloj.
+
+Una partida en la que solo quedan los reyes sigue abierta hasta que los jugadores la abandonen.
+
+**Usuarios.** No hay contraseñas ni sesiones: el `id` del usuario va en cada petición. Quien
+conozca el `id` de otro podría mover por él. Para un proyecto de clase en red local es aceptable;
+la solución sería un token por usuario en una cabecera. El usuario se guarda en `sessionStorage`,
+así que al cerrar la pestaña se pierde (la partida sigue guardada en el backend).
+
+**Volver a una partida.** Si un jugador cierra la pestaña a mitad de partida, no hay pantalla para
+volver a entrar en ella como jugador: solo puede verla en la reproducción. La lista de "Partidas
+registradas" se guarda en el `localStorage` del navegador; desde otro navegador se abre una
+partida pegando su identificador.
+
+**Persistencia.** Los ficheros JSON Lines solo crecen y se leen enteros al arrancar. Para cientos
+de partidas va bien; para miles convendría compactarlos o pasar a una base de datos (otro adaptador
+de los mismos puertos).
+
+**Concurrencia.** Un único proceso. `JoinRoomUseCase` y `PlayMoveUseCase` están sincronizados, así
+que dos peticiones a la vez no se pisan. No está pensado para varias instancias del backend
+compartiendo la misma carpeta de datos.
+
+**Comunicación.** Los avisos usan Server-Sent Events (solo del servidor al navegador); las jugadas
+van por HTTP normal. Si la conexión de avisos se corta, el navegador reintenta solo y el frontend
+vuelve a pedir la partida al reconectar. El backend no sabe si un jugador se ha ido: la partida
+simplemente espera su siguiente jugada.
