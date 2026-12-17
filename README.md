@@ -342,6 +342,59 @@ Capturas reales de dos jugadores (Ana y Luis) en dos pestañas contra el mismo b
 | **Jaque mate** visto por el perdedor, con el historial completo de la partida registrada. ![Jaque mate](docs/capturas/05-jaque-mate.png) | **Reproducción** de la partida registrada, parada en la jugada 5 de 7. ![Reproducción](docs/capturas/06-reproduccion.png) |
 | **Conexión perdida:** con el backend apagado la sala avisa; al volver, el aviso desaparece y la partida sigue. ![Desconexión](docs/capturas/07-desconexion.png) | |
 
+## 11. Verificación
+
+### 11.1. Pruebas automatizadas
+
+| Dónde | Cómo | Qué cubren |
+|---|---|---|
+| Backend | `./mvnw test` → **103 pruebas** | Movimiento de cada pieza, jaque, enroque, captura al paso, coronación, mate y ahogado (`domain.*`); flujo de casos de uso con dobles (`GameFlowTest`, `EventsTest`); `PositionTimeline`; persistencia con reinicio (`PersistenceTest`); decorador de log; router y errores; API HTTP y SSE con el servidor real en un puerto libre (`HttpApiTest`, `RoomEventsTest`) |
+| Frontend | `npm test` → **20 pruebas** | Lectura del FEN; casos de uso con `createFakeGameService()` (registro, salas, jugadas, avisos, desconexión, reproducción); que el adaptador HTTP y el falso cumplen el puerto |
+
+### 11.2. Comprobaciones manuales
+
+Hechas desde una copia limpia del repositorio (`git clone` en otra carpeta, siguiendo solo este README):
+
+| Comprobación | Resultado |
+|---|---|
+| Compilar y arrancar backend y frontend desde cero | `mvnw package` y `npm install` sin errores; el frontend se conecta al puerto 8080 |
+| Crear una sala, unir dos usuarios y registrar varios movimientos | Dos pestañas (Ana y Luis), mate del pastor en 7 jugadas. Capturas 01 a 05 |
+| Conectar dos frontends a la misma sala | Cada jugada aparece en la otra pestaña sin recargar (avisos SSE) |
+| Consultar el histórico | `GET /games/{id}/moves` devuelve las 7 jugadas; la pantalla de reproducción las recorre |
+| Movimiento o petición inválida | Ver tabla de abajo y captura 04 |
+| Sustituir un adaptador por un doble | Backend: `GameFlowTest` usa repositorios en memoria. Frontend: `fakeGameService.js` en los tests |
+| Reiniciar el backend | Tras apagarlo y arrancarlo con la misma carpeta de datos, la partida se reproduce entera |
+| Usuario desconectado | Con el backend apagado la sala muestra el aviso (captura 07); al arrancarlo de nuevo desaparece y las jugadas siguen ahí |
+
+### 11.3. Ejemplo con curl y casos de error
+
+Con el backend en el puerto 8080 (Git Bash; cambia los `id` por los que devuelva el servidor):
+
+```bash
+curl -X POST localhost:8080/users -d '{"nickname":"Ana"}'          # {"id":"<ana>","nickname":"Ana"}
+curl -X POST localhost:8080/users -d '{"nickname":"Luis"}'         # {"id":"<luis>",...}
+curl -X POST localhost:8080/rooms -d '{"host":"<ana>"}'            # {..."code":"QC4HE5"...}
+curl -X POST localhost:8080/rooms/join -d '{"guest":"<luis>","code":"QC4HE5"}'   # {..."gameId":"<g>"}
+curl -X POST localhost:8080/games/<g>/moves -d '{"player":"<ana>","from":"e2","to":"e4"}'
+curl localhost:8080/games/<g>/moves                                # histórico
+curl -N localhost:8080/rooms/<roomId>/events                       # avisos en directo
+```
+
+Respuestas a peticiones inválidas, comprobadas a mano y en `HttpApiTest`:
+
+| Petición | Código | Respuesta |
+|---|---|---|
+| Luis mueve cuando le toca a Ana | `409` | `{"error":"No es tu turno"}` |
+| Ana mueve `e2` a `e5` | `409` | `{"error":"Movimiento ilegal: e2e5"}` |
+| Mover tras el jaque mate | `409` | `{"error":"La partida ya ha terminado"}` |
+| Un usuario que no juega mueve | `403` | `{"error":"No juegas en esta partida"}` |
+| Casilla `z9` | `400` | `{"error":"Nombre de casilla no válido: z9"}` |
+| Falta el campo `to` | `400` | `{"error":"Falta el campo \"to\""}` |
+| JSON roto | `400` | `{"error":"El cuerpo no es un JSON válido: …"}` |
+| `GET /games/no-existe` | `404` | `{"error":"No existe la partida no-existe"}` |
+| Ruta desconocida | `404` | `{"error":"No existe la ruta GET /no-existe"}` |
+| Unirse a tu propia sala | `409` | `{"error":"No puedes unirte a tu propia sala: comparte el código con otro jugador"}` |
+
 ## 12. Límites conocidos
 
 **Reglas de ajedrez.** Se validan todas las reglas de movimiento: cada pieza, no dejar al propio
